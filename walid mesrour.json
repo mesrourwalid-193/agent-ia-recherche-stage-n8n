@@ -1,0 +1,3231 @@
+{
+  "name": "walid mesrour",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Cherche un Stage - Stage AI Agent",
+        "formDescription": "Uploade ton CV (PDF). L'agent IA va l'analyser et envoyer des emails personnalisés aux entreprises.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nom",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Prénom",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Numero_De_Telephone",
+              "placeholder": "06********",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "CV",
+              "fieldType": "file",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9572cfbe-124a-495b-8e2e-bc0ed4e4ea5f",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -3136,
+        0
+      ],
+      "webhookId": "9d23d147-9ae7-4b62-8cd7-f54e4188b87e"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "=CV",
+        "options": {}
+      },
+      "id": "74c4b227-4904-44b4-bacf-d7de57ff4317",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -2928,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Voici un CV :\n\n{{$json.text}}\n\nExtrais les informations suivantes en JSON :\n{\n  \"nom\": \"\",\n  \"prenom\": \"\",\n  \"email\": \"\",\n  \"telephone\": \"\",\n  \"domaine_stage\": \"\",\n  \"duree_stage\": \"\",\n  \"niveau_etude\": \"\",\n  \"competences\": \"\",\n  \"pitch_30_mots\": \"\"\n}",
+        "options": {
+          "systemMessage": "Tu es un expert en analyse de CV. Voici le CV d'un candidat :\n\n{{ $json.text }}\n\nExtrait les informations clés et retourne UNIQUEMENT ce JSON :\n\n{\n  \"nom\": \"\",\n  \"prenom\": \"\",\n  \"email\": \"\",\n  \"telephone\": \"\",\n  \"domaine_stage\": \"\",\n  \"duree_stage\": \"\",\n  \"niveau_etude\": \"\",\n  \"competences\": \"\",\n  \"pitch_30_mots\": \"\"\n}\n\nPour \"duree_stage\", extrait la durée exacte mentionnée dans le CV\n(exemple : 2 mois, 3 mois, 6 mois)."
+        }
+      },
+      "id": "ff536514-fcb3-4f0d-8902-936beb1c35f0",
+      "name": "AI Agent - Analyse CV",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2624,
+        96
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.output || '';\nlet cvData = {};\n\ntry {\n  const cleaned = raw\n    .replace(/```json/g, '')\n    .replace(/```/g, '')\n    .trim();\n\n  const match = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (!match) throw new Error(\"No JSON found\");\n\n  cvData = JSON.parse(match[0]);\n\n} catch (e) {\n  cvData = {};\n}\n\n// 🔥 NORMALISATION (ANTI-TRICHE)\nfunction clean(value) {\n  if (!value || value === '' || value === 'null' || value === 'undefined') {\n    return null;\n  }\n  return value;\n}\n\nreturn [{\n  json: {\n    nom: clean(cvData.nom),\n    prenom: clean(cvData.prenom),\n    email: clean(cvData.email),\n    telephone: clean(cvData.telephone),\n    domaine_stage: clean(cvData.domaine_stage),\n    niveau_etude: clean(cvData.niveau_etude),\n    competences: clean(cvData.competences),\n    pitch_30_mots: clean(cvData.pitch_30_mots),\n\n    // 🔥 AJOUT IMPORTANT\n    duree_stage: clean(cvData.duree_stage),\n\n    cvText: $('Extract from File').first().json.text\n  }\n}];"
+      },
+      "id": "499a34e1-6978-4d56-9dba-201e833e6a57",
+      "name": "Parser Analyse CV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2208,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q",
+          "mode": "list",
+          "cachedResultName": "Liste Rh ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Liste",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "67007c97-cede-40f8-b9db-58a694ab8489",
+      "name": "Get Companies from Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1584,
+        96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x0oI0UKwZhQA46oy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cvData = $('Parser Analyse CV').first().json;\nconst allCompanies = $input.all();\n\nreturn allCompanies.map(item => ({\n  json: {\n    ...item.json,\n    cv_nom: cvData.nom,\n    cv_prenom: cvData.prenom,\n    cv_domaine: cvData.domaine_stage,\n    cv_duree: cvData.duree_stage,\n    cv_niveau: cvData.niveau_etude,\n    cv_competences: cvData.competences,\n    cv_pitch: cvData.pitch_30_mots,\n    cv_email: cvData.email,\n    cv_telephone: cvData.telephone\n  }\n}));"
+      },
+      "id": "6292b051-b27f-4287-8564-bd8deb33d530",
+      "name": "Filter and Merge CV + Companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1088,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "de9836ee-7922-4c1c-bea0-c4046a5f0db2",
+      "name": "Loop Over Companies",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        144,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const loopData = $json;\n\nreturn [{\n  json: {\n    ...loopData\n  }\n}];"
+      },
+      "id": "d41b589b-6fd6-4d00-8dee-8ef3516830f8",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://r.jina.ai/' + ($json['Site_Web'] || 'https://example.com') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "3358e5ce-3940-4f26-b72e-e2e1b2641f73",
+      "name": "Rechercher Info Entreprise",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        704,
+        -48
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✅ CV + données entreprise depuis Filter and Merge\nconst loopData = $('Filter and Merge CV + Companies').first().json;\n\n// ✅ form (CV binaire)\nconst formData = $('On form submission').first();\n\n// ✅ contenu web (depuis Rechercher Info Entreprise via $json)\nconst webContent = ($json.data || $json.body || '').toString();\nconst rawText = webContent.substring(0, 2000).replace(/\\n+/g, ' ').trim();\n\n// ✅ champs (maintenant cv_nom, cv_prenom... seront définis)\nconst secteur = loopData['Secteur'] || '';\nconst entreprise = loopData['Entreprise'] || '';\nconst cvCompetences = (loopData.cv_competences || '').toLowerCase();\n\n// ✅ mots-clés par secteur\nconst secteurKeywords = {\n  IT: ['cloud','devops','saas','api','microservices','agile','scrum','digital','software'],\n  Fintech: ['paiement','payment','banking','transaction','fintech','monétique','carte','swift'],\n  Consulting: ['conseil','transformation','stratégie','audit','management','consulting'],\n  Data: ['big data','analytics','machine learning','ia','intelligence artificielle','data science'],\n  Telecom: ['réseau','fibre','5g','télécom','connectivité','infrastructure'],\n  Industrie: ['production','supply chain','logistique','erp','qualité','lean']\n};\n\n// ✅ extraction keywords\nlet detectedKeywords = [];\nconst contentLower = rawText.toLowerCase();\n\nfor (const keywords of Object.values(secteurKeywords)) {\n  for (const kw of keywords) {\n    if (contentLower.includes(kw)) {\n      detectedKeywords.push(kw);\n    }\n  }\n}\n\n// nettoyage\ndetectedKeywords = [...new Set(detectedKeywords)].slice(0, 8);\n\n// ✅ score\nlet matchScore = 0;\nconst allKeywords = [...detectedKeywords, secteur.toLowerCase()];\n\nfor (const kw of allKeywords) {\n  if (cvCompetences.includes(kw)) {\n    matchScore += 15;\n  }\n}\n\nmatchScore = Math.min(matchScore + 30, 100);\n\n// ✅ phrases pertinentes\nconst sentences = rawText.split(/[.!?]+/).filter(s => s.trim().length > 20);\n\nconst relevantSentences = sentences\n  .filter(s => {\n    const sl = s.toLowerCase();\n    return detectedKeywords.some(kw => sl.includes(kw)) ||\n           sl.includes(entreprise.toLowerCase()) ||\n           sl.includes('solution') ||\n           sl.includes('service') ||\n           sl.includes('projet');\n  })\n  .slice(0, 5)\n  .join('. ');\n\n// fallback\nconst entrepriseInfo = relevantSentences || rawText.substring(0, 600);\n\n// ✅ binary (CV)\nlet binaryData = {};\nif (formData?.binary?.CV) {\n  binaryData.CV__ = formData.binary.CV;\n}\n\n// ✅ RETURN FINAL CORRIGÉ\nreturn [{\n  json: {\n    ...loopData,\n    entreprise_info: entrepriseInfo || 'Aucune information disponible',\n    entreprise_keywords: detectedKeywords.join(', '),\n    match_score: matchScore,\n    match_level:\n      matchScore >= 70 ? 'Excellent' :\n      matchScore >= 45 ? 'Bon' : 'Modéré'\n  },\n  binary: binaryData\n}];"
+      },
+      "id": "2d3b34cd-a1ab-4c32-b15d-c7c9d582ade6",
+      "name": "Merge Enriched Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Entreprise : {{ $json['Entreprise'] }}\nSecteur : {{ $json['Secteur'] }}\nNom recruteur : {{ $json['Nom_Prénom_RH'] }}\n\nInformations sur l'entreprise :\n{{ $json.entreprise_info }}\n\nMots-clés :\n{{ $json.entreprise_keywords }}\n\nCandidat :\nNom : {{ $json.cv_nom }} {{ $json.cv_prenom }}\nDomaine : {{ $json.cv_domaine }}\nCompétences : {{ $json.cv_competences }}\nNiveau : {{ $json.cv_niveau }}\nDurée : {{ $json.cv_duree }}\nProfil : {{ $json.cv_pitch }}\nNumero:{{ $('Filter and Merge CV + Companies').item.json.cv_telephone }}\nEmail :{{ $('Filter and Merge CV + Companies').item.json.cv_email }}\n\nRédige un email de candidature personnalisé en respectant les règles.\n",
+        "options": {
+          "systemMessage": "Tu es un assistant expert en rédaction d'emails professionnels pour candidatures de stage.\nTa mission est de rédiger un email personnalisé, naturel et professionnel.\n\nRespecte STRICTEMENT les règles suivantes :\n\n1. ADAPTATION DU GENRE :\n* Si le prénom du recruteur est féminin → \"Bonjour Madame [Nom]\"\n* Si masculin → \"Bonjour Monsieur [Nom]\"\n* Si inconnu → \"Bonjour\"\n\n2. STRUCTURE :\n* Salutation\n* Accroche personnalisée (mention de l'entreprise)\n* Présentation courte du candidat (profil + formation)\n* Compétences pertinentes\n* Motivation ciblée (lien avec l'entreprise)\n* Demande de stage (avec durée)\n* Disponibilité + clôture\n* Signature\n\n3. STYLE :\n* Professionnel et naturel (pas robot)\n* 150 à 200 mots maximum\n* Français correct sans fautes\n\n4. PERSONNALISATION :\n* Mentionner un élément spécifique de l'entreprise\n* Adapter au domaine\n\n5. INTERDICTIONS ABSOLUES :\n* Ne JAMAIS écrire \"Objet :\", \"Subject :\", ou toute ligne d'objet dans le corps de l'email\n* Ne JAMAIS laisser de placeholders comme [date de début], [votre nom], [X mois]\n* Pas de phrases génériques\n* Pas de répétitions\n* Pas de texte long\n* Commencer DIRECTEMENT par la salutation\n\n\n*NE mait pas La date de disponibilité\n\n* Ne jamais laisser ces informations vides ou entre crochets\n\nGénère uniquement le corps de l'email final, sans objet, sans titre, sans explication."
+        }
+      },
+      "id": "5ac8b0f4-9874-4891-a968-e9ef31a6c792",
+      "name": "AI Agent - Rédiger Email",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1392,
+        -208
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentOutput = $input.first().json;\nconst loopData = $('Merge Enriched Data').first().json;\nconst formData = $('On form submission').first();\n\nlet rawOutput = agentOutput.output || '';\nconst cleanEmail = rawOutput.replace(/<thought>[\\s\\S]*?<\\/thought>/gi, '').trim();\n\nreturn [{\n  json: {\n    // Infos entreprise\n    Entreprise: loopData.Entreprise,\n    Secteur: loopData.Secteur,\n    Email_RH: loopData['Email RH'] || loopData.Email_RH,\n    Nom_Prénom_RH: loopData['Nom_Prénom_RH'],\n\n    // Statut envoi\n    Statut: 'Envoyé',\n    Date_Envoi: new Date().toLocaleDateString('fr-FR'),\n\n    // Email généré\n    output: cleanEmail,\n\n    // Reste des données\n    ...loopData\n  },\n  binary: {\n    CV__: formData?.binary?.CV\n  }\n}];"
+      },
+      "id": "5bd4e5d2-ecfa-4521-ac50-ec5a4bb89946",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1728,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json['Email RH'] }}",
+        "subject": "=Stage {{ $json.cv_domaine }} | {{ $json.cv_prenom }} {{ $json.cv_nom }} × {{ $json['Entreprise'] }} — {{ $json['Secteur'] }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "CV__"
+              }
+            ]
+          }
+        }
+      },
+      "id": "f9653457-75b9-44e2-af0f-024a074d92ab",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1984,
+        16
+      ],
+      "webhookId": "6df19186-476b-472a-8651-f033ba797d78",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "lUNvQR2A3MT6p6N3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q",
+          "mode": "list",
+          "cachedResultName": "Liste Rh ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Liste",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Statut": "Envoyé",
+            "Entreprise": "={{ $('Code in JavaScript1').item.json['Entreprise'] }}",
+            "Email RH": "={{ $('Code in JavaScript1').item.json['Email_RH'] }}",
+            "Date_Envoi": "={{ $now.format('dd/MM/yyyy') }}",
+            "Nom_Prénom_RH": "={{ $('Code in JavaScript1').item.json['Nom_Prénom_RH'] }}",
+            "nb_relances": "0"
+          },
+          "matchingColumns": [
+            "Email RH"
+          ],
+          "schema": [
+            {
+              "id": "Entreprise",
+              "displayName": "Entreprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Secteur",
+              "displayName": "Secteur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Email RH",
+              "displayName": "Email RH",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Statut",
+              "displayName": "Statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date_Envoi",
+              "displayName": "Date_Envoi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nom_Prénom_RH",
+              "displayName": "Nom_Prénom_RH",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nb_relances",
+              "displayName": "nb_relances",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date_derniere_relance",
+              "displayName": "date_derniere_relance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "dernier_email",
+              "displayName": "dernier_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "date_reponse",
+              "displayName": "date_reponse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "type_reponse",
+              "displayName": "type_reponse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7ea6ef18-d1fb-42d2-b8b2-466574856ab7",
+      "name": "Update row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        224
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x0oI0UKwZhQA46oy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "391eabbd-7c2a-4657-990d-9d72a8415f0b",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1360,
+        -80
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "9ZINN2xjen0L6sLN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "includeSpamTrash": false,
+          "readStatus": "unread"
+        }
+      },
+      "id": "38c04e0d-3492-4423-b190-9528bd3ac7bd",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2384,
+        1920
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "lUNvQR2A3MT6p6N3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const email = $input.first().json;\n\n// 📩 Expéditeur\nconst rawFrom = (email.From || email.from || '');\nconst emailMatch = rawFrom.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);\nconst senderEmail = emailMatch ? emailMatch[0].toLowerCase().trim() : '';\n\n// 🧠 Sujet\nconst subject = email.Subject || email.subject || '';\n\n// 📄 Body complet depuis payload.parts (base64)\nfunction getBody(parts) {\n  if (!parts) return '';\n  for (const part of parts) {\n    if (part.mimeType === 'text/plain' && part.body?.data) {\n      return Buffer.from(part.body.data, 'base64').toString('utf-8');\n    }\n    if (part.parts) {\n      const nested = getBody(part.parts);\n      if (nested) return nested;\n    }\n  }\n  return '';\n}\n\nconst parts = email.payload?.parts || [];\nconst rawBody = getBody(parts) || email.snippet || '';\n\n// 🧹 Nettoyer et couper le thread cité\nconst body = rawBody\n  .replace(/&lt;/g, '<')\n  .replace(/&gt;/g, '>')\n  .replace(/&amp;/g, '&')\n  .replace(/<[^>]+>/g, '')\n  .replace(/\\n+/g, ' ')\n  .split(/(?:a écrit|wrote|On .* wrote)\\s*:/i)[0]\n  .trim()\n  .substring(0, 800);\n\n// 🔥 threadId et messageId\nconst threadId = email.threadId || '';\nconst messageId = email.id || '';\n\nreturn [{\n  json: {\n    sender_email: senderEmail,\n    subject: subject,\n    body: body,\n    thread_id: threadId,\n    message_id: messageId\n  }\n}];"
+      },
+      "id": "2d70341a-61f4-43b4-9edb-a6e4add12d17",
+      "name": "Extraire Info Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2112,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q",
+          "mode": "list",
+          "cachedResultName": "Liste Rh ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Liste",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "6a5a497b-635a-4787-847f-96488639db22",
+      "name": "Get Companies Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -864,
+        1872
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x0oI0UKwZhQA46oy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const emailData = $('Extraire Info Email').first().json;\nconst companies = $input.all();\nconst senderEmail = (emailData.sender_email || '').toLowerCase().trim();\nconst matched = companies.find(item => {\n  const rhEmail = (item.json['Email RH'] || '').toLowerCase().trim();\n  return rhEmail === senderEmail;\n});\nif (!matched) { return []; }\nreturn [{\n  json: {\n    ...matched.json,\n    email_subject: emailData.subject,\n    email_body: emailData.body,\n    sender_email: senderEmail\n  }\n}];"
+      },
+      "id": "1ec018cb-a234-418b-acd1-d5ce51835819",
+      "name": "Matcher Entreprise",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        1968
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es un expert en analyse de correspondance RH.\n\nAnalyse cet email de réponse :\n\nExpéditeur : {{ $json.sender_email }}\nEntreprise : {{ $json['Entreprise'] }} ({{ $json['Secteur'] }})\nSujet : {{ $json.email_subject }}\nContenu : {{ $json.email_body }}\n\nRéponds avec EXACTEMENT un mot parmi :\n- Intéressé → propose un entretien, demande un RDV\n- Demande_Info → demande portfolio, références, disponibilités\n- Refus → pas de poste, profil non retenu\n- Autre → réponse automatique, accusé de réception, spam\n\nRéponds avec UN SEUL MOT.",
+        "options": {
+          "systemMessage": "Tu es un classificateur d'emails RH ultra-précis. \nTu réponds avec EXACTEMENT un seul mot parmi : \nIntéressé, Demande_Info, Refus, Autre.\nAucune explication. Aucune ponctuation. Un seul mot."
+        }
+      },
+      "id": "14f31462-afc8-4f4a-8347-9dbcf19a1f6d",
+      "name": "AI Classifier",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -304,
+        1824
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst matcherData = $('Matcher Entreprise').first().json;\nconst classification = (input.output || '').trim().toLowerCase();\n\nlet statut = 'Autre';\nif (classification.includes('intéressé')) statut = 'Intéressé';\nelse if (classification.includes('demande_info') || classification.includes('demande')) statut = 'Demande_Info';\nelse if (classification.includes('refus')) statut = 'Refus';\n\nconst entreprise = matcherData['Entreprise'] || '';\nconst secteur = matcherData['Secteur'] || '';\nconst nomRH = matcherData['Nom_Prénom_RH'] || '';\nconst cvNom = matcherData['cv_nom'] || '';\nconst cvPrenom = matcherData['cv_prenom'] || '';\n\nconst instructionsMap = {\n  'Intéressé': `L'entreprise ${entreprise} est INTÉRESSÉE. Rédige un email de CONFIRMATION D'ENTRETIEN. Ton : enthousiaste mais professionnel.`,\n  'Demande_Info': `L'entreprise ${entreprise} DEMANDE DES INFOS. Rédige une réponse proactive.`,\n  'Refus': `L'entreprise ${entreprise} a REFUSÉ. Rédige un email de remerciement stratégique.`,\n  'Autre': `Email ambigu de ${entreprise}. Rédige un suivi intelligent.`\n};\n\nreturn [{\n  json: {\n    ...matcherData,\n    statut_final: statut,\n    instructions_reponse: instructionsMap[statut],\n    classification_timestamp: new Date().toISOString(),\n    entreprise: entreprise,\n    secteur: secteur,\n    nom_rh: nomRH,\n    cv_nom: cvNom,\n    cv_prenom: cvPrenom\n  }\n}];"
+      },
+      "id": "17bbdfb3-e993-4bf0-9d60-4d2acdcdd99a",
+      "name": "Formater Statut",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statut_final }}",
+                    "rightValue": "Intéressé",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "0f77edb8-a4e4-4831-98cb-46929898267a"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statut_final }}",
+                    "rightValue": "Demande_Info",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "fde502eb-04ab-47d4-a69c-53ed19d94458"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statut_final }}",
+                    "rightValue": "Refus",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a4ea3dd5-2672-4137-8f35-864ec73f6fb3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statut_final }}",
+                    "rightValue": "Autre",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d9681988-4bb3-4cbd-8f03-dc97f1781fca"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "06513353-917e-4dd2-ae79-2d8c643b198a",
+      "name": "Switch Réponse",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        288,
+        1744
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es Walid Mesrour, candidat pour un stage.\n\nEntreprise: {{ $json['Entreprise'] }} ({{ $json['Secteur'] }})\nContact RH: {{ $json['Nom_Prénom_RH'] }}\nSujet reçu: {{ $json.email_subject }}\nContenu: {{ $json.email_body }}\nClassification: {{ $json.statut_final }}\n\nMission: {{ $json.instructions_reponse }}\n\nRègles:\n- Utilise <thought>...</thought> pour réfléchir\n- Après </thought>, écris l'email en TEXTE BRUT\n- 60-100 mots max\n- Signe: Cordialement, Walid Mesrour",
+        "options": {
+          "systemMessage": "Tu es un stratège en communication. \nRéfléchis en interne puis écris UNIQUEMENT l'email final en texte brut.\nSois proactif et humain. Aucune balise. Aucun commentaire."
+        }
+      },
+      "id": "381519b2-bd9a-46a2-8fc3-999dfb261bf5",
+      "name": "AI Agent - Réponse Auto",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        1792
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get Companies Sheet').item.json['Email RH'] }}",
+        "subject": "=Re: {{ $('Extraire Info Email').first().json.subject || 'Réponse' }}",
+        "emailType": "text",
+        "message": "={{ ($json.output || '').replace(/<thought>[\\s\\S]*?<\\/thought>/gi, '').trim() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4a090b49-1684-4501-a87d-2c1b4283049b",
+      "name": "Send Réponse Auto",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1232,
+        1712
+      ],
+      "webhookId": "c78479a8-aa30-4487-9003-206adae9d46a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "lUNvQR2A3MT6p6N3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q",
+          "mode": "list",
+          "cachedResultName": "Liste Rh ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Liste",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email RH": "={{ $('Matcher Entreprise').item.json['Email RH'] }}",
+            "Statut": "={{ $('Formater Statut').item.json.statut_final }}",
+            "Date_Envoi": "={{ $('Get Companies Sheet').item.json.Date_Envoi }}",
+            "Entreprise": "={{ $('Matcher Entreprise').item.json['Entreprise'] }}",
+            "Secteur": "={{ $('Matcher Entreprise').item.json['Secteur'] }}",
+            "Nom_Prénom_RH": "={{ $('Matcher Entreprise').item.json['Nom_Prénom_RH'] }}",
+            "row_number": 0,
+            "date_reponse": "={{ $now.format('dd/MM/yyyy') }}",
+            "type_reponse": "={{ $('Formater Statut').item.json.statut_final }}",
+            "thread_id": "={{ $('Extraire Info Email').first().json.thread_id }}"
+          },
+          "matchingColumns": [
+            "Email RH"
+          ],
+          "schema": [
+            {
+              "id": "Entreprise",
+              "displayName": "Entreprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Secteur",
+              "displayName": "Secteur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email RH",
+              "displayName": "Email RH",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Statut",
+              "displayName": "Statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date_Envoi",
+              "displayName": "Date_Envoi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nom_Prénom_RH",
+              "displayName": "Nom_Prénom_RH",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nb_relances",
+              "displayName": "nb_relances",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "date_derniere_relance",
+              "displayName": "date_derniere_relance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "dernier_email",
+              "displayName": "dernier_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date_reponse",
+              "displayName": "date_reponse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "type_reponse",
+              "displayName": "type_reponse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "27f5aacb-1974-4f97-91bd-eb0af1a1119e",
+      "name": "Update Statut Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1472,
+        1776
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x0oI0UKwZhQA46oy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Extrais les détails de cet email d'invitation à un entretien :\n\nEmail : {{ $json.email_body }}\n\nRéponds UNIQUEMENT avec un objet JSON strict au format :\n{\n  \"date_proposee\": \"...\",\n  \"heure_proposee\": \"...\",\n  \"format\": \"Visio ou Présentiel\",\n  \"lieu_ou_lien\": \"...\",\n  \"notes\": \"...\"\n}",
+        "options": {
+          "systemMessage": "Tu es un extracteur de données JSON. Réponds UNIQUEMENT par un objet JSON valide, sans markdown."
+        }
+      },
+      "id": "8804c660-6408-43a9-b4c9-24eb4b36d4f1",
+      "name": "AI Extractor Entretien",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        736,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentOutput = $input.first().json.output || '';\nconst loopData = $('Formater Statut').first().json;\nlet details = '';\ntry {\n  const jsonMatch = agentOutput.match(/\\{[\\s\\S]*?\\}/);\n  if (jsonMatch) details = JSON.stringify(JSON.parse(jsonMatch[0]));\n} catch(e) {}\nreturn [{ json: { ...loopData, details_entretien: details } }];"
+      },
+      "id": "dbefadf0-6549-4606-b739-00e3916c98b9",
+      "name": "Parse Extraction",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "3a98b1da-92bd-4212-96d1-a578096ce865",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2288,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst today = new Date();\n\nreturn items.filter(item => {\n  const statut = (item.json.statut || '').trim();\n  const nbRelances = item.json.nb_relances || 0;\n  const lastDate =\n    item.json.date_derniere_relance || item.json.date_candidature;\n\n  if (!item.json.thread_id) return false;\n  if (statut !== 'Envoyé' && statut !== 'Relance') return false;\n  if (!item.json.email) return false;\n  if (!item.json.entreprise) return false;\n  if (!lastDate) return false;\n\n  const lastContactDate = new Date(lastDate);\n  if (isNaN(lastContactDate)) return false;\n\n  const diffDays = Math.floor(\n    (today - lastContactDate) / (1000 * 60 * 60 * 24)\n  );\n\n  if (statut === 'Accepté') return false;\n\n  // ✅ Pour la vidéo : max 1 relance seulement\n  if (nbRelances >= 3) return false;\n\n  // ✅ Pour la vidéo : 0 jours suffisent\n  return diffDays >= 0;\n});"
+      },
+      "id": "5a7d1588-8967-4acd-a6a1-2efff28eafd7",
+      "name": "Filtre Relance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1760,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "170aa23e-291b-4154-98cd-7b1e26d40815",
+      "name": "Loop Relance",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1472,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Entreprise : {{ $('Select rows from a table').item.json.entreprise }}\nSecteur : {{ $('Select rows from a table').item.json.secteur }}\nNom recruteur : {{ $('Select rows from a table').item.json.nom_rh }}\nDate de candidature : {{ $('Select rows from a table').item.json.date_candidature }}\nNombre de relances : {{ $('Select rows from a table').item.json.nb_relances }}\n\n\nPrenom:{{ $json.prenom }}\nNom:{{ $json.nom }}\nEmail:{{ $json.email }}\nNumero:{{ $json.telephone }}",
+        "options": {
+          "systemMessage": "Tu es un expert en communication professionnelle spécialisé dans les emails de relance pour candidatures de stage.\n\nTa mission est de rédiger un email de relance court, naturel et professionnel.\n\nRègles STRICTES :\n\n1. TON :\n\n* Poli, respectueux, jamais insistant\n* Confiant mais pas désespéré\n\n2. ADAPTATION :\n\n* Si recruteur connu → \"Bonjour Madame/Monsieur [Nom]\"\n* Sinon → \"Bonjour\"\n\n3. CONTENU :\n\n* Rappeler brièvement la candidature précédente\n* Montrer de l'intérêt pour l'entreprise\n* Ne jamais répéter tout le profil\n* Ajouter une valeur (motivation, intérêt, adéquation)\n\n4. INTELLIGENCE :\n\n* Si plusieurs relances → raccourcir et être plus direct\n* Ne pas être lourd\n\n5. STYLE :\n\n* 100 à 150 mots \n* Fluide, humain (pas robot)\n\n6. INTERDIT :\n\n* Pas de copier-coller de l'email initial\n* Pas de phrases génériques\n* Pas de pression\n\nGénère uniquement l'email final.\n"
+        }
+      },
+      "id": "6f482d11-171e-45a1-b31c-202305998aff",
+      "name": "AI Agent - Relance Email",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -816,
+        960
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentOutput = $input.first()?.json || {};\nconst loopData = $('Select rows from a table1').first().json || {};\n\nlet cleanEmail = agentOutput.output || '';\ncleanEmail = cleanEmail.replace(/<thought>[\\s\\S]*?<\\/thought>/gi, '').trim();\n\nreturn [{\n  json: {\n    ...loopData,\n    ...agentOutput,\n    output: cleanEmail\n  }\n}];"
+      },
+      "id": "076fc812-ec1d-4eb0-8310-6819477bc9af",
+      "name": "Merge Relance Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Filtre Relance').first().json.email }}",
+        "subject": "=Relance - Candidature Stage {{ $('Filtre Relance').first().json.secteur }} - {{ $('Filtre Relance').first().json.entreprise }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "34565bf7-e541-4bb8-ac9f-cafb7ea16ed6",
+      "name": "Send Relance Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        944
+      ],
+      "webhookId": "88ca5419-4196-4d67-ba57-890a9bc2f95d",
+      "retryOnFail": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "lUNvQR2A3MT6p6N3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q",
+          "mode": "list",
+          "cachedResultName": "Liste Rh ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Liste",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RBzNeS1o39fzzmE0ZGGKn1VOwHH-UcrjRDBdU0i9I2Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email RH": "={{ $('Filtre Relance').first().json.email.trim().replace(/[\\n\\r\\t\\s]+/g, '') }}",
+            "Statut": "Relance",
+            "nb_relances": "={{ ($('Filtre Relance').first().json.nb_relances || 0) + 1 }}",
+            "date_derniere_relance": "={{ new Date().toLocaleDateString('fr-FR') }}",
+            "dernier_email": "={{ $('Merge Relance Data').first().json.output }}",
+            "thread_id": "={{ $('Filtre Relance').first().json.thread_id }}"
+          },
+          "matchingColumns": [
+            "Email RH"
+          ],
+          "schema": [
+            {
+              "id": "Entreprise",
+              "displayName": "Entreprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Secteur",
+              "displayName": "Secteur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Email RH",
+              "displayName": "Email RH",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Statut",
+              "displayName": "Statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date_Envoi",
+              "displayName": "Date_Envoi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Nom_Prénom_RH",
+              "displayName": "Nom_Prénom_RH",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nb_relances",
+              "displayName": "nb_relances",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date_derniere_relance",
+              "displayName": "date_derniere_relance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "dernier_email",
+              "displayName": "dernier_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date_reponse",
+              "displayName": "date_reponse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "type_reponse",
+              "displayName": "type_reponse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "f0cf184f-a38d-4258-b606-e0b2aefeddf2",
+      "name": "Update Relance Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        464,
+        1168
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "x0oI0UKwZhQA46oy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "candidatures",
+          "mode": "list",
+          "cachedResultName": "candidatures"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "statut",
+              "value": "Envoyé"
+            },
+            {
+              "column": "nb_relances",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "162999d8-c7d6-45ee-944f-6770915365f7",
+      "name": "Select rows from a table",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2016,
+        896
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rraEmraeJJBzX2ey",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "clients",
+          "mode": "list",
+          "cachedResultName": "clients"
+        },
+        "where": {
+          "values": [
+            {
+              "column": "id",
+              "value": "={{ $('Loop Relance').item.json.client_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "57f0ba9b-9312-4901-b75a-1f4fdc655e62",
+      "name": "Select rows from a table1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1136,
+        1008
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rraEmraeJJBzX2ey",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(item => {\n  const entreprise = item.json[\"Entreprise\"];\n  const email = item.json[\"Email RH\"];\n\n  return (\n    entreprise &&\n    email &&\n    entreprise !== \"empty\" &&\n    email !== \"empty\"\n  );\n});"
+      },
+      "id": "e6049c6b-f62d-45d5-aa0c-9846d6051e02",
+      "name": "Code in JavaScript2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "candidatures",
+          "mode": "list",
+          "cachedResultName": "candidatures"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "thread_id": "={{ $('Send Relance Email').item.json.threadId }}",
+            "id": "={{ $('Filtre Relance').first().json.id }}",
+            "nb_relances": "={{ ($('Filtre Relance').first().json.nb_relances || 0) + 1 }}",
+            "date_derniere_relance": "={{ new Date().toISOString() }}",
+            "client_id": "={{ $('Filtre Relance').first().json.client_id }}",
+            "statut": "Relance",
+            "dernier_email": "={{ $('Merge Relance Data').first().json.output }}",
+            "cv_nom": "={{ $('Filtre Relance').first().json.cv_nom }}",
+            "cv_prenom": "={{ $('Filtre Relance').first().json.cv_prenom }}",
+            "cv_email": "={{ $('Filtre Relance').first().json.cv_email }}",
+            "cv_telephone": "={{ $('Filtre Relance').first().json.cv_telephone }}",
+            "cv_domaine": "={{ $('Filtre Relance').first().json.cv_domaine }}",
+            "cv_niveau": "={{ $('Filtre Relance').first().json.cv_niveau }}",
+            "cv_competences": "={{ $('Filtre Relance').first().json.cv_competences }}",
+            "cv_pitch": "={{ $('Filtre Relance').first().json.cv_pitch }}",
+            "cv_duree": "={{ $('Filtre Relance').first().json.cv_duree }}",
+            "email_genere": "={{ $('Merge Relance Data').first().json.output }}",
+            "historique": "={{ (($('Filtre Relance').first().json.historique) ? $('Filtre Relance').first().json.historique : '') + '\\n' + new Date().toLocaleDateString('fr-FR') + ' : Relance envoyée' }}\n"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "entreprise",
+              "displayName": "entreprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "secteur",
+              "displayName": "secteur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nom_rh",
+              "displayName": "nom_rh",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "date_candidature",
+              "displayName": "date_candidature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nb_relances",
+              "displayName": "nb_relances",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dernier_email",
+              "displayName": "dernier_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "historique",
+              "displayName": "historique",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date_derniere_relance",
+              "displayName": "date_derniere_relance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "statut",
+              "displayName": "statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cv_nom",
+              "displayName": "cv_nom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_prenom",
+              "displayName": "cv_prenom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_email",
+              "displayName": "cv_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_telephone",
+              "displayName": "cv_telephone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_domaine",
+              "displayName": "cv_domaine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_niveau",
+              "displayName": "cv_niveau",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_competences",
+              "displayName": "cv_competences",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_pitch",
+              "displayName": "cv_pitch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_duree",
+              "displayName": "cv_duree",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_genere",
+              "displayName": "email_genere",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "00317e95-0e85-4a10-84ff-b632ff9e3e94",
+      "name": "Update rows in a table",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        176,
+        928
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rraEmraeJJBzX2ey",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "candidatures",
+          "mode": "list",
+          "cachedResultName": "candidatures"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "entreprise": "={{ $json[\"Entreprise\"] }}",
+            "secteur": "={{ $json[\"Secteur\"] }}",
+            "nom_rh": "={{ $json[\"Nom_Prénom_RH\"] }}",
+            "email": "={{ $json[\"Email RH\"] }}",
+            "date_candidature": "={{ new Date().toISOString() }}",
+            "nb_relances": 0,
+            "client_id": "={{ $('Client').first().json.id }}",
+            "cv_nom": "={{ $('Filter and Merge CV + Companies').first().json.cv_nom }}",
+            "cv_prenom": "={{ $('Filter and Merge CV + Companies').first().json.cv_prenom }}",
+            "cv_email": "={{ $('Filter and Merge CV + Companies').first().json.cv_email }}",
+            "cv_telephone": "={{ $('Filter and Merge CV + Companies').first().json.cv_telephone }}",
+            "cv_domaine": "={{ $('Filter and Merge CV + Companies').first().json.cv_domaine }}",
+            "cv_niveau": "={{ $('Filter and Merge CV + Companies').first().json.cv_niveau }}",
+            "cv_competences": "={{ $('Filter and Merge CV + Companies').first().json.cv_competences }}",
+            "cv_pitch": "={{ $('Filter and Merge CV + Companies').first().json.cv_pitch }}",
+            "cv_duree": "={{ $('Filter and Merge CV + Companies').first().json.cv_duree }}",
+            "statut": "Envoyé"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "entreprise",
+              "displayName": "entreprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "secteur",
+              "displayName": "secteur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nom_rh",
+              "displayName": "nom_rh",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date_candidature",
+              "displayName": "date_candidature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nb_relances",
+              "displayName": "nb_relances",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "dernier_email",
+              "displayName": "dernier_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "historique",
+              "displayName": "historique",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date_derniere_relance",
+              "displayName": "date_derniere_relance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "statut",
+              "displayName": "statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_nom",
+              "displayName": "cv_nom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_prenom",
+              "displayName": "cv_prenom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_email",
+              "displayName": "cv_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_telephone",
+              "displayName": "cv_telephone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_domaine",
+              "displayName": "cv_domaine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_niveau",
+              "displayName": "cv_niveau",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_competences",
+              "displayName": "cv_competences",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_pitch",
+              "displayName": "cv_pitch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_duree",
+              "displayName": "cv_duree",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_genere",
+              "displayName": "email_genere",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "outputColumns": [
+            "id"
+          ]
+        }
+      },
+      "id": "15f099ee-259e-4472-acb2-c2a6ba748da6",
+      "name": "Table-Candidatures",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -448,
+        80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rraEmraeJJBzX2ey",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "clients",
+          "mode": "list",
+          "cachedResultName": "clients"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "prenom": "={{ $json.prenom }}",
+            "email": "={{ $json.email }}",
+            "nom": "={{ $json.nom }}",
+            "telephone": "={{ $json.telephone }}",
+            "domaine": "={{ $json.domaine_stage }}",
+            "niveau": "={{ $json.niveau_etude }}",
+            "competences": "={{ $json.competences }}",
+            "duree": "={{ $json.duree_stage }}",
+            "pitch": "={{ $json.pitch_30_mots }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nom",
+              "displayName": "nom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "prenom",
+              "displayName": "prenom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telephone",
+              "displayName": "telephone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "domaine",
+              "displayName": "domaine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "niveau",
+              "displayName": "niveau",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "duree",
+              "displayName": "duree",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "competences",
+              "displayName": "competences",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "pitch",
+              "displayName": "pitch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "outputColumns": [
+            "id"
+          ]
+        }
+      },
+      "id": "367fa303-6cdc-460b-9baa-2d27ce64da8d",
+      "name": "Client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1904,
+        112
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rraEmraeJJBzX2ey",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "candidatures",
+          "mode": "list",
+          "cachedResultName": "candidatures"
+        },
+        "limit": 1,
+        "where": {
+          "values": [
+            {
+              "column": "email",
+              "value": "={{ $json.sender_email }}"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "date_candidature",
+              "direction": "DESC"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1b1fc531-174e-4580-b9af-ca41864241ea",
+      "name": "Select rows from a table2",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1312,
+        2000
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rraEmraeJJBzX2ey",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "candidatures",
+          "mode": "list",
+          "cachedResultName": "candidatures"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nb_relances": 0,
+            "client_id": "={{ $('Client').first().json.id }}",
+            "thread_id": "={{ $('Send Email').item.json.threadId }}",
+            "statut": "Envoyé",
+            "date_candidature": "={{ new Date().toISOString() }}",
+            "id": "={{ $('Edit Fields').item.json.db_id }}",
+            "entreprise": "={{ $('Code in JavaScript1').item.json.Entreprise }}",
+            "secteur": "={{ $('Code in JavaScript1').item.json.Secteur }}",
+            "nom_rh": "={{ $('Code in JavaScript1').item.json['Nom_Prénom_RH'] }}",
+            "email": "={{ $('Code in JavaScript1').item.json.Email_RH }}",
+            "email_genere": "={{ $('Code in JavaScript1').item.json.output }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "entreprise",
+              "displayName": "entreprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "secteur",
+              "displayName": "secteur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nom_rh",
+              "displayName": "nom_rh",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date_candidature",
+              "displayName": "date_candidature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nb_relances",
+              "displayName": "nb_relances",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dernier_email",
+              "displayName": "dernier_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "historique",
+              "displayName": "historique",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date_derniere_relance",
+              "displayName": "date_derniere_relance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "statut",
+              "displayName": "statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_nom",
+              "displayName": "cv_nom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_prenom",
+              "displayName": "cv_prenom",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_email",
+              "displayName": "cv_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_telephone",
+              "displayName": "cv_telephone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_domaine",
+              "displayName": "cv_domaine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_niveau",
+              "displayName": "cv_niveau",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_competences",
+              "displayName": "cv_competences",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_pitch",
+              "displayName": "cv_pitch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cv_duree",
+              "displayName": "cv_duree",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_genere",
+              "displayName": "email_genere",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "57e2a9a5-644e-44f2-ab78-ab6dfdb28bae",
+      "name": "Update rows in a table1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1504,
+        192
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rraEmraeJJBzX2ey",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ac21ba2-98ec-4635-b4c5-338a92097843",
+              "name": "db_id",
+              "value": "={{$json.id}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0aef1241-c017-4b52-81d0-7af34eaf0524",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -112,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "adcbf713-afa9-4ccf-bac0-aee0e9880c07",
+              "leftValue": "={{ $json.sender_email }}",
+              "rightValue": "=mesrourwalid@gmail.com",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "95b696bb-667c-4dd9-9da5-a1dc87d71d60",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1616,
+        2048
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "06b6b402-5dd8-444c-8b77-72f9d8f10b28",
+              "leftValue": "={{$input.all().length}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "13fc718d-ef6f-403c-9694-f1a1bec4ddfc",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1104,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output || '';\n\nconst clean = raw\n  .replace(/<thought>[\\s\\S]*?<\\/thought>/gi, '')\n  .trim();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    email_final: clean\n  }\n}];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        1792
+      ],
+      "id": "c93ac09d-6649-44d8-817b-cf3bda31dbbb",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "03f96274-2b98-4a79-adf0-a6bcf6066fdb",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3136,
+        224
+      ],
+      "id": "7cd21e66-199d-4de0-80f6-264f3fa5da73",
+      "name": "Webhook",
+      "webhookId": "03f96274-2b98-4a79-adf0-a6bcf6066fdb",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -2688,
+        272
+      ],
+      "id": "ad052d27-9e2a-4098-9427-eab5b3d29d1f",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "9ZINN2xjen0L6sLN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -960,
+        1168
+      ],
+      "id": "3059bea8-bc7f-435b-91db-56c629de9ab6",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "9ZINN2xjen0L6sLN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -448,
+        2032
+      ],
+      "id": "817672d4-322e-46cc-97dc-12d2d0f2b51a",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "9ZINN2xjen0L6sLN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        1696
+      ],
+      "id": "5c75e80d-d982-4152-b169-e7630eccd3aa",
+      "name": "OpenAI Chat Model4",
+      "credentials": {
+        "openAiApi": {
+          "id": "9ZINN2xjen0L6sLN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        2000
+      ],
+      "id": "4825851a-bade-4408-9b43-089604f2924d",
+      "name": "OpenAI Chat Model5",
+      "credentials": {
+        "openAiApi": {
+          "id": "9ZINN2xjen0L6sLN",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Analyse CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Analyse CV": {
+      "main": [
+        [
+          {
+            "node": "Parser Analyse CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser Analyse CV": {
+      "main": [
+        [
+          {
+            "node": "Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Companies from Sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter and Merge CV + Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter and Merge CV + Companies": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Companies": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Rechercher Info Entreprise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rechercher Info Entreprise": {
+      "main": [
+        [
+          {
+            "node": "Merge Enriched Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Enriched Data": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Rédiger Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Rédiger Email": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "Update rows in a table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extraire Info Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire Info Email": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Companies Sheet": {
+      "main": [
+        [
+          {
+            "node": "Matcher Entreprise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matcher Entreprise": {
+      "main": [
+        [
+          {
+            "node": "AI Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Classifier": {
+      "main": [
+        [
+          {
+            "node": "Formater Statut",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formater Statut": {
+      "main": [
+        [
+          {
+            "node": "Switch Réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Réponse": {
+      "main": [
+        [
+          {
+            "node": "AI Extractor Entretien",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent - Réponse Auto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent - Réponse Auto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent - Réponse Auto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Réponse Auto": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Réponse Auto": {
+      "main": [
+        [
+          {
+            "node": "Update Statut Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Extractor Entretien": {
+      "main": [
+        [
+          {
+            "node": "Parse Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Extraction": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Réponse Auto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Statut Sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table": {
+      "main": [
+        [
+          {
+            "node": "Filtre Relance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre Relance": {
+      "main": [
+        [
+          {
+            "node": "Loop Relance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Relance": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Select rows from a table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Relance Email": {
+      "main": [
+        [
+          {
+            "node": "Merge Relance Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Relance Data": {
+      "main": [
+        [
+          {
+            "node": "Send Relance Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Relance Email": {
+      "main": [
+        [
+          {
+            "node": "Update rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Relance Sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Relance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Relance Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Table-Candidatures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Update Relance Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Table-Candidatures": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client": {
+      "main": [
+        [
+          {
+            "node": "Get Companies from Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update rows in a table1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Get Companies Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Rédiger Email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Send Réponse Auto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Analyse CV",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Relance Email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Extractor Entretien",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Réponse Auto",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "4849b169-353a-4f48-83aa-146589f50068",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0052b93a3476c2fe8f4171410c10f14f7e1df234592d892d629531cf2b83fc22"
+  },
+  "id": "KdVODReX7QT3IdlF",
+  "tags": []
+}
